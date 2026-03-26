@@ -1,5 +1,5 @@
 import axios from "axios";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -12,6 +12,9 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { Link } from "expo-router";
+
+import { useQuery } from "@tanstack/react-query";
 
 type Note = {
   id: string;
@@ -23,40 +26,41 @@ export default function NotesScreen() {
   const [notes, setNotes] = useState<Note[]>([]);
   const [input, setInput] = useState("");
   const inputRef = useRef<TextInput>(null);
-  const [users, setUsers] = useState<{ id: number; username: string }[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [quote, setQuote] = useState<{
-    quote: string;
-    character: string;
-    show: string;
-  } | null>(null);
-  const [quoteLoading, setQuoteLoading] = useState(false);
 
-  useEffect(() => {
-    const fetchUsers = async () => {
-      try {
-        const response = await fetch(
-          "https://jsonplaceholder.typicode.com/users",
-        );
+  const {
+    data: quote,
+    isLoading: quoteLoading,
+    refetch: fetchQuote,
+  } = useQuery({
+    queryKey: ["animeQuote"],
+    queryFn: async () => {
+      const response = await axios.get(
+        "https://yurippe.vercel.app/api/quotes",
+        {
+          params: { random: 1 },
+        },
+      );
+      return response.data[0];
+    },
+    enabled: false,
+  });
 
-        if (!response.ok) {
-          throw new Error(`HTTP error! status: ${response.status}`);
-        }
-
-        const data = await response.json();
-        setUsers(data);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : String(err));
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchUsers();
-  }, []);
+  const {
+    data: users = [],
+    isLoading: loading,
+    error,
+  } = useQuery({
+    queryKey: ["users"],
+    queryFn: async () => {
+      const response = await axios.get(
+        "https://jsonplaceholder.typicode.com/users",
+      );
+      return response.data;
+    },
+  });
 
   if (loading) return <ActivityIndicator />;
-  if (error) return <Text>Error: {error} </Text>;
+  if (error) return <Text>Error: {error.message} </Text>;
 
   function addNote() {
     const text = input.trim();
@@ -73,32 +77,15 @@ export default function NotesScreen() {
     setNotes((prev) => prev.filter((n) => n.id !== id));
   }
 
-  async function fetchQuote() {
-    setQuoteLoading(true);
-    try {
-      const response = await axios.get(
-        "https://yurippe.vercel.app/api/quotes",
-        {
-          params: {
-            random: 1,
-          },
-        },
-      );
-      console.log(response.data);
-      setQuote(response.data[0]);
-    } catch (err) {
-      console.log(err);
-    } finally {
-      setQuoteLoading(false);
-    }
-  }
-
   return (
     <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === "ios" ? "padding" : "height"}
       >
+        <Link href="/posts" style={styles.linkBtn}>
+          <Text style={styles.linkBtnText}>View Posts</Text>
+        </Link>
         <FlatList
           data={users}
           keyExtractor={(item) => item.id.toString()}
@@ -147,7 +134,7 @@ export default function NotesScreen() {
           </View>
         )}
         <Pressable
-          onPress={fetchQuote}
+          onPress={() => fetchQuote()}
           style={({ pressed }) => [
             styles.addBtn,
             pressed && styles.addBtnPressed,
@@ -270,6 +257,21 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     fontSize: 16,
     color: "#1a1a1a",
+  },
+  linkBtn: {
+    height: 44,
+    margin: 12,
+    backgroundColor: "#34C759",
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+    textAlign: "center",
+    lineHeight: 44,
+  },
+  linkBtnText: {
+    color: "#fff",
+    fontSize: 16,
+    fontWeight: "600",
   },
   addBtn: {
     height: 44,
