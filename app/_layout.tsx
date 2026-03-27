@@ -10,6 +10,7 @@ export default function RootLayout() {
       <QueryClientProvider client={queryClient}>
         <Drawer>
           <Drawer.Screen name="(home)" options={{ title: "Home" }} />
+          <Drawer.Screen name="validation" options={{ drawerLabel: "Validation", title: "Validation" }} />
         </Drawer>
       </QueryClientProvider>
     </GestureHandlerRootView>
